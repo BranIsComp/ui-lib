@@ -71,6 +71,7 @@
 -- Library init
     getgenv().library = {
         directory = "uda",
+        version = "uda-mobile-3",
         folders = {
             "/fonts",
             "/configs",
