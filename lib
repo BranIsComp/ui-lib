@@ -44,7 +44,8 @@
     local mouse = lp:GetMouse() 
     local gui_offset = gui_service:GetGuiInset().Y
 
-    local is_mobile = uis.TouchEnabled and not uis.KeyboardEnabled
+    local viewport = camera.ViewportSize
+    local is_mobile = (uis.TouchEnabled and not uis.KeyboardEnabled) or viewport.X < 900 or viewport.Y < 600
     local side_w = is_mobile and 112 or 196
 
     local max = math.max 
@@ -470,6 +471,10 @@
             local ins = Instance.new(instance) 
             
             for prop, value in options do 
+                if is_mobile and prop == "TextSize" and type(value) == "number" then
+                    value = math.max(10, floor(value * 0.85))
+                end
+
                 ins[prop] = value
             end
             
@@ -504,13 +509,20 @@
                 suffix = properties.suffix or properties.Suffix or "";
                 name = properties.name or properties.Name or "uda";
                 game_name = "made for mm2";
-                size = properties.size or properties.Size or (is_mobile and dim2(0, math.min(420, camera.ViewportSize.X - 20), 0, math.min(250, camera.ViewportSize.Y - 20)) or dim2(0, 700, 0, 565));
+                size = properties.size or properties.Size or (is_mobile and dim2(0, 420, 0, 250) or dim2(0, 700, 0, 565));
                 selected_tab;
                 items = {};
 
                 tween;
             }
             
+            do -- never let the window exceed the screen
+                local vp = camera.ViewportSize
+                if cfg.size.X.Scale == 0 and cfg.size.Y.Scale == 0 and vp.X > 0 and vp.Y > 0 then
+                    cfg.size = dim2(0, math.min(cfg.size.X.Offset, vp.X - 20), 0, math.min(cfg.size.Y.Offset, vp.Y - 20))
+                end
+            end
+
             library[ "items" ] = library:create( "ScreenGui" , {
                 Parent = coregui;
                 Name = "\0";
