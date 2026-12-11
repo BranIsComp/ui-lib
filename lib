@@ -215,61 +215,6 @@
             return tween
         end
 
-        function library:resizify(frame) 
-            local Frame = Instance.new("TextButton")
-            Frame.Position = is_mobile and dim2(1, -22, 1, -22) or dim2(1, -10, 1, -10)
-            Frame.BorderColor3 = rgb(0, 0, 0)
-            Frame.Size = is_mobile and dim2(0, 22, 0, 22) or dim2(0, 10, 0, 10)
-            Frame.BorderSizePixel = 0
-            Frame.BackgroundColor3 = rgb(255, 255, 255)
-            Frame.Parent = frame
-            Frame.BackgroundTransparency = 1 
-            Frame.Text = ""
-
-            local resizing = false 
-            local start_size 
-            local start 
-            local og_size = frame.Size  
-
-            Frame.InputBegan:Connect(function(input)
-                if input.UserInputType == Enum.UserInputType.MouseButton1 or input.UserInputType == Enum.UserInputType.Touch then
-                    resizing = true
-                    start = input.Position
-                    start_size = frame.Size
-                end
-            end)
-
-            Frame.InputEnded:Connect(function(input)
-                if input.UserInputType == Enum.UserInputType.MouseButton1 or input.UserInputType == Enum.UserInputType.Touch then
-                    resizing = false
-                end
-            end)
-
-            library:connection(uis.InputChanged, function(input, game_event) 
-                if resizing and (input.UserInputType == Enum.UserInputType.MouseMovement or input.UserInputType == Enum.UserInputType.Touch) then
-                    local viewport_x = camera.ViewportSize.X
-                    local viewport_y = camera.ViewportSize.Y
-
-                    local current_size = dim2(
-                        start_size.X.Scale,
-                        math.clamp(
-                            start_size.X.Offset + (input.Position.X - start.X),
-                            og_size.X.Offset,
-                            viewport_x
-                        ),
-                        start_size.Y.Scale,
-                        math.clamp(
-                            start_size.Y.Offset + (input.Position.Y - start.Y),
-                            og_size.Y.Offset,
-                            viewport_y
-                        )
-                    )
-
-                    library:tween(frame, {Size = current_size}, Enum.EasingStyle.Linear, 0.05)
-                end
-            end)
-        end 
-
         function fag(tbl)
             local Size = 0
             
@@ -293,51 +238,6 @@
 
             return (y_cond and x_cond)
         end
-
-        function library:draggify(frame)
-            local dragging = false 
-            local start_size = frame.Position
-            local start 
-
-            frame.InputBegan:Connect(function(input)
-                if input.UserInputType == Enum.UserInputType.MouseButton1 or input.UserInputType == Enum.UserInputType.Touch then
-                    dragging = true
-                    start = input.Position
-                    start_size = frame.Position
-                end
-            end)
-
-            frame.InputEnded:Connect(function(input)
-                if input.UserInputType == Enum.UserInputType.MouseButton1 or input.UserInputType == Enum.UserInputType.Touch then
-                    dragging = false
-                end
-            end)
-
-            library:connection(uis.InputChanged, function(input, game_event) 
-                if dragging and (input.UserInputType == Enum.UserInputType.MouseMovement or input.UserInputType == Enum.UserInputType.Touch) then
-                    local viewport_x = camera.ViewportSize.X
-                    local viewport_y = camera.ViewportSize.Y
-
-                    local current_position = dim2(
-                        0,
-                        clamp(
-                            start_size.X.Offset + (input.Position.X - start.X),
-                            0,
-                            viewport_x - frame.Size.X.Offset
-                        ),
-                        0,
-                        math.clamp(
-                            start_size.Y.Offset + (input.Position.Y - start.Y),
-                            0,
-                            viewport_y - frame.Size.Y.Offset
-                        )
-                    )
-
-                    library:tween(frame, {Position = current_position}, Enum.EasingStyle.Linear, 0.05)
-                    library:close_element()
-                end
-            end)
-        end 
 
         function library:convert(str)
             local values = {}
@@ -862,6 +762,23 @@
                     end
                 end)
             end
+
+            -- The uda script adds its own drag handlers and a UIScale on top of ours; block them here
+            items[ "main" ]:SetAttribute("_UdaWinMovable", true)
+            items[ "toggle_button" ]:SetAttribute("_UdaMovable", true)
+
+            if is_mobile then
+                items[ "main" ].ChildAdded:Connect(function(child)
+                    if not child:IsA("UIScale") then return end
+
+                    local function keep_full_size()
+                        if child.Scale ~= 1 then child.Scale = 1 end
+                    end
+
+                    child:GetPropertyChangedSignal("Scale"):Connect(keep_full_size)
+                    keep_full_size()
+                end)
+            end
                 
             return setmetatable(cfg, library)
         end 
@@ -1099,8 +1016,8 @@
                         -- data.left = multi_items[ "left" ]
                         -- data.right = multi_items[ "right" ]
 
-						function data.open_page()
-							local page = cfg.current_multi; 
+                        function data.open_page()
+                            local page = cfg.current_multi; 
                             
                             if page and page.text ~= data.text then 
                                 self.items[ "global_fade" ].BackgroundTransparency = 0
@@ -1130,13 +1047,13 @@
                             cfg.current_multi = data
 
                             library:close_element()
-						end
+                        end
 
-						multi_items[ "button" ].MouseButton1Down:Connect(function()
-							data.open_page() 
-						end)
+                        multi_items[ "button" ].MouseButton1Down:Connect(function()
+                            data.open_page() 
+                        end)
 
-						cfg.pages[#cfg.pages + 1] = setmetatable(data, library)
+                        cfg.pages[#cfg.pages + 1] = setmetatable(data, library)
                     end 
 
                     cfg.pages[1].open_page()
@@ -2022,331 +1939,6 @@
 
             return setmetatable(cfg, library)
         end 
-
-        function library:dropdown(options) 
-            local cfg = {
-                name = options.name or nil;
-                info = options.info or nil;
-                flag = options.flag or library:next_flag();
-                options = options.items or {""};
-                callback = options.callback or function() end;
-                multi = options.multi or false;
-                scrolling = options.scrolling or false;
-
-                width = options.width or 130;
-
-                -- Ignore these 
-                open = false;
-                option_instances = {};
-                multi_items = {};
-                ignore = options.ignore or false;
-                items = {};
-                y_size;
-                seperator = options.seperator or options.Seperator or true;
-            }   
-
-            cfg.default = options.default or (cfg.multi and {cfg.items[1]}) or cfg.items[1] or "None"
-            flags[cfg.flag] = cfg.default
-
-            local items = cfg.items; do 
-                -- Element
-                    items[ "dropdown_object" ] = library:create( "TextButton" , {
-                        FontFace = fonts.small;
-                        TextColor3 = rgb(0, 0, 0);
-                        BorderColor3 = rgb(0, 0, 0);
-                        Text = "";
-                        Parent = self.items[ "elements" ];
-                        Name = "\0";
-                        BackgroundTransparency = 1;
-                        Size = dim2(1, 0, 0, 0);
-                        BorderSizePixel = 0;
-                        AutomaticSize = Enum.AutomaticSize.Y;
-                        TextSize = 14;
-                        BackgroundColor3 = rgb(255, 255, 255)
-                    });
-                    
-                    items[ "name" ] = library:create( "TextLabel" , {
-                        FontFace = fonts.small;
-                        TextColor3 = rgb(245, 245, 245);
-                        BorderColor3 = rgb(0, 0, 0);
-                        Text = "Dropdown";
-                        Parent = items[ "dropdown_object" ];
-                        Name = "\0";
-                        Size = dim2(1, 0, 0, 0);
-                        BackgroundTransparency = 1;
-                        TextXAlignment = Enum.TextXAlignment.Left;
-                        BorderSizePixel = 0;
-                        AutomaticSize = Enum.AutomaticSize.XY;
-                        TextSize = 16;
-                        BackgroundColor3 = rgb(255, 255, 255)
-                    });
-                    
-                    if cfg.info then 
-                        items[ "info" ] = library:create( "TextLabel" , {
-                            FontFace = fonts.small;
-                            TextColor3 = rgb(130, 130, 130);
-                            BorderColor3 = rgb(0, 0, 0);
-                            TextWrapped = true;
-                            Text = cfg.info;
-                            Parent = items[ "dropdown_object" ];
-                            Name = "\0";
-                            Position = dim2(0, 5, 0, 17);
-                            Size = dim2(1, -10, 0, 0);
-                            BackgroundTransparency = 1;
-                            TextXAlignment = Enum.TextXAlignment.Left;
-                            BorderSizePixel = 0;
-                            AutomaticSize = Enum.AutomaticSize.XY;
-                            TextSize = 16;
-                            BackgroundColor3 = rgb(255, 255, 255)
-                        });
-                    end 
-
-                    library:create( "UIPadding" , {
-                        Parent = items[ "name" ];
-                        PaddingRight = dim(0, 5);
-                        PaddingLeft = dim(0, 5)
-                    });
-                    
-                    items[ "right_components" ] = library:create( "Frame" , {
-                        Parent = items[ "dropdown_object" ];
-                        Name = "\0";
-                        Position = dim2(1, 0, 0, 0);
-                        BorderColor3 = rgb(0, 0, 0);
-                        Size = dim2(0, 0, 1, 0);
-                        BorderSizePixel = 0;
-                        BackgroundColor3 = rgb(255, 255, 255)
-                    });
-                    
-                    library:create( "UIListLayout" , {
-                        FillDirection = Enum.FillDirection.Horizontal;
-                        HorizontalAlignment = Enum.HorizontalAlignment.Right;
-                        Parent = items[ "right_components" ];
-                        Padding = dim(0, 7);
-                        SortOrder = Enum.SortOrder.LayoutOrder
-                    });
-                    
-                    items[ "dropdown" ] = library:create( "TextButton" , {
-                        FontFace = fonts.small;
-                        TextColor3 = rgb(0, 0, 0);
-                        BorderColor3 = rgb(0, 0, 0);
-                        Text = "";
-                        AutoButtonColor = false;
-                        AnchorPoint = vec2(1, 0);
-                        Parent = items[ "right_components" ];
-                        Name = "\0";
-                        Position = dim2(1, 0, 0, 0);
-                        Size = dim2(0, cfg.width, 0, 16);
-                        BorderSizePixel = 0;
-                        TextSize = 14;
-                        BackgroundColor3 = rgb(33, 33, 35)
-                    });
-                    
-                    library:create( "UICorner" , {
-                        Parent = items[ "dropdown" ];
-                        CornerRadius = dim(0, 4)
-                    });
-                    
-                    items[ "sub_text" ] = library:create( "TextLabel" , {
-                        FontFace = fonts.small;
-                        TextColor3 = rgb(86, 86, 87);
-                        BorderColor3 = rgb(0, 0, 0);
-                        Text = "awdawdawdawdawdawdawdaw";
-                        Parent = items[ "dropdown" ];
-                        Name = "\0";
-                        Size = dim2(1, -12, 0, 0);
-                        BorderSizePixel = 0;
-                        BackgroundTransparency = 1;
-                        TextXAlignment = Enum.TextXAlignment.Left;
-                        TextTruncate = Enum.TextTruncate.AtEnd;
-                        AutomaticSize = Enum.AutomaticSize.Y;
-                        TextSize = 14;
-                        BackgroundColor3 = rgb(255, 255, 255)
-                    });
-                    
-                    library:create( "UIPadding" , {
-                        Parent = items[ "sub_text" ];
-                        PaddingTop = dim(0, 1);
-                        PaddingRight = dim(0, 5);
-                        PaddingLeft = dim(0, 5)
-                    });
-                    
-                    items[ "indicator" ] = library:create( "ImageLabel" , {
-                        ImageColor3 = rgb(86, 86, 87);
-                        BorderColor3 = rgb(0, 0, 0);
-                        Parent = items[ "dropdown" ];
-                        AnchorPoint = vec2(1, 0.5);
-                        Image = "rbxassetid://101025591575185";
-                        BackgroundTransparency = 1;
-                        Position = dim2(1, -5, 0.5, 0);
-                        Name = "\0";
-                        Size = dim2(0, 12, 0, 12);
-                        BorderSizePixel = 0;
-                        BackgroundColor3 = rgb(255, 255, 255)
-                    });
-                -- 
-
-                -- Element Holder
-                    items[ "dropdown_holder" ] = library:create( "Frame" , {
-                        BorderColor3 = rgb(0, 0, 0);
-                        Parent = library[ "items" ];
-                        Name = "\0";
-                        Visible = true;
-                        BackgroundTransparency = 1;
-                        Size = dim2(0, 0, 0, 0);
-                        BorderSizePixel = 0;
-                        BackgroundColor3 = rgb(0, 0, 0);
-                        ZIndex = 10;
-                    });
-                    
-                    items[ "outline" ] = library:create( "Frame" , {
-                        Parent = items[ "dropdown_holder" ];
-                        Size = dim2(1, 0, 1, 0);
-                        ClipsDescendants = true;
-                        BorderColor3 = rgb(0, 0, 0);
-                        BorderSizePixel = 0;
-                        BackgroundColor3 = rgb(33, 33, 35);
-                        ZIndex = 10;
-                    });
-                    
-                    library:create( "UIPadding" , {
-                        PaddingBottom = dim(0, 6);
-                        PaddingTop = dim(0, 3);
-                        PaddingLeft = dim(0, 3);
-                        Parent = items[ "outline" ]
-                    });
-                    
-                    library:create( "UIListLayout" , {
-                        Parent = items[ "outline" ];
-                        Padding = dim(0, 5);
-                        SortOrder = Enum.SortOrder.LayoutOrder
-                    });
-                    
-                    library:create( "UICorner" , {
-                        Parent = items[ "outline" ];
-                        CornerRadius = dim(0, 4)
-                    });
-                -- 
-            end 
-
-            function cfg.render_option(text)
-                local button = library:create( "TextButton" , {
-                    FontFace = fonts.small;
-                    TextColor3 = rgb(72, 72, 73);
-                    BorderColor3 = rgb(0, 0, 0);
-                    Text = text;
-                    Parent = items[ "outline" ];
-                    Name = "\0";
-                    Size = dim2(1, -12, 0, 0);
-                    BackgroundTransparency = 1;
-                    TextXAlignment = Enum.TextXAlignment.Left;
-                    BorderSizePixel = 0;
-                    AutomaticSize = Enum.AutomaticSize.Y;
-                    TextSize = 14;
-                    BackgroundColor3 = rgb(255, 255, 255);
-                    ZIndex = 10;
-                }); library:apply_theme(button, "accent", "TextColor3");
-                
-                library:create( "UIPadding" , {
-                    Parent = button;
-                    PaddingTop = dim(0, 1);
-                    PaddingRight = dim(0, 5);
-                    PaddingLeft = dim(0, 5)
-                });
-                
-                return button
-            end
-            
-            function cfg.set_visible(bool)
-                local a = bool and cfg.y_size or 0
-                library:tween(items[ "dropdown_holder" ], {Size = dim_offset(items[ "dropdown" ].AbsoluteSize.X, a)})
-
-                items[ "dropdown_holder" ].Position = dim2(0, items[ "dropdown" ].AbsolutePosition.X, 0, items[ "dropdown" ].AbsolutePosition.Y + 80)
-                if not (self.sanity and library.current_open == self) then 
-                    library:close_element(cfg)
-                end
-            end
-            
-            function cfg.set(value)
-                local selected = {}
-                local isTable = type(value) == "table"
-
-                for _, option in cfg.option_instances do 
-                    if option.Text == value or (isTable and find(value, option.Text)) then 
-                        insert(selected, option.Text)
-                        cfg.multi_items = selected
-                        option.TextColor3 = themes.preset.accent
-                    else
-                        option.TextColor3 = rgb(72, 72, 73)
-                    end
-                end
-
-                items[ "sub_text" ].Text = isTable and concat(selected, ", ") or selected[1] or ""
-                flags[cfg.flag] = isTable and selected or selected[1]
-                
-                cfg.callback(flags[cfg.flag]) 
-            end
-            
-            function cfg.refresh_options(list) 
-                cfg.y_size = 0
-
-                for _, option in cfg.option_instances do 
-                    option:Destroy() 
-                end
-                
-                cfg.option_instances = {} 
-
-                for _, option in list do 
-                    local button = cfg.render_option(option)
-                    cfg.y_size += button.AbsoluteSize.Y + 6 -- super annoying manual sizing but oh well
-                    insert(cfg.option_instances, button)
-                    
-                    button.MouseButton1Down:Connect(function()
-                        if cfg.multi then 
-                            local selected_index = find(cfg.multi_items, button.Text)
-                            
-                            if selected_index then 
-                                remove(cfg.multi_items, selected_index)
-                            else
-                                insert(cfg.multi_items, button.Text)
-                            end
-                            
-                            cfg.set(cfg.multi_items) 				
-                        else 
-                            cfg.set_visible(false)
-                            cfg.open = false 
-                            
-                            cfg.set(button.Text)
-                        end
-                    end)
-                end
-            end
-
-            items[ "dropdown" ].MouseButton1Click:Connect(function()
-                cfg.open = not cfg.open 
-                
-                cfg.set_visible(cfg.open)
-            end)
-
-            if cfg.seperator then 
-                library:create( "Frame" , {
-                    AnchorPoint = vec2(0, 1);
-                    Parent = self.items[ "elements" ];
-                    Position = dim2(0, 0, 1, 0);
-                    BorderColor3 = rgb(0, 0, 0);
-                    Size = dim2(1, 1, 0, 1);
-                    BorderSizePixel = 0;
-                    BackgroundColor3 = rgb(36, 36, 37)
-                });
-            end 
-
-            flags[cfg.flag] = {} 
-            config_flags[cfg.flag] = cfg.set
-            
-            cfg.refresh_options(cfg.options)
-            cfg.set(cfg.default)
-                
-            return setmetatable(cfg, library)
-        end
 
         function library:label(options)
             local cfg = {
@@ -3846,5 +3438,552 @@
         end
     --
 -- 
+
+-- Mobile dropdowns, window resizing and window dragging
+do
+    local TAP_SLOP = 10
+    local MARGIN = 16
+    local TOP_SPACE = is_mobile and 34 or 0 -- room for the move handle
+    local ROW_HEIGHT = is_mobile and 34 or 22
+    local LIST_MAX_HEIGHT = is_mobile and 210 or 260
+
+    local touch = Enum.UserInputType.Touch
+    local mouse_button = Enum.UserInputType.MouseButton1
+    local mouse_move = Enum.UserInputType.MouseMovement
+
+    local open_dropdown
+    local resize_grips = {}
+
+    local function is_press(input)
+        return (input.UserInputType == touch or input.UserInputType == mouse_button)
+            and input.UserInputState == Enum.UserInputState.Begin
+    end
+
+    local function same_pointer(press, other)
+        if press.UserInputType == touch then
+            return other == press
+        end
+        return other.UserInputType == mouse_move or other.UserInputType == mouse_button
+    end
+
+    local function inside(gui, position)
+        local corner, size = gui.AbsolutePosition, gui.AbsoluteSize
+        return position.X >= corner.X and position.X <= corner.X + size.X
+            and position.Y >= corner.Y and position.Y <= corner.Y + size.Y
+    end
+
+    -- Follows one finger or the mouse from press to release
+    local function track(press, on_move, on_release)
+        local start = press.Position
+        local moved = false
+        local changed, ended
+
+        changed = uis.InputChanged:Connect(function(input)
+            if not same_pointer(press, input) then return end
+
+            local delta = input.Position - start
+            if delta.Magnitude > TAP_SLOP then moved = true end
+            if moved and on_move then on_move(delta) end
+        end)
+
+        ended = uis.InputEnded:Connect(function(input)
+            if not same_pointer(press, input) then return end
+
+            changed:Disconnect()
+            ended:Disconnect()
+
+            if on_release then
+                local cancelled = input.UserInputState == Enum.UserInputState.Cancel
+                if (input.Position - start).Magnitude > TAP_SLOP then moved = true end
+                on_release(moved, cancelled, input.Position)
+            end
+        end)
+    end
+
+    -- Fires only for a press and release on the same button, with no drag and no scroll
+    local function on_tap(button, callback)
+        button.InputBegan:Connect(function(press)
+            if not is_press(press) then return end
+
+            local scroller = button:FindFirstAncestorWhichIsA("ScrollingFrame")
+            local canvas = scroller and scroller.CanvasPosition
+
+            track(press, nil, function(moved, cancelled, position)
+                if moved or cancelled or not inside(button, position) then return end
+                if scroller and (scroller.CanvasPosition - canvas).Magnitude > 2 then return end
+                callback()
+            end)
+        end)
+    end
+
+    local function header_visible(header)
+        local host = library["items"]
+        if not (host.Enabled and header:IsDescendantOf(host)) then return false end
+
+        local center = header.AbsolutePosition.Y + header.AbsoluteSize.Y / 2
+        local node = header
+        while node and node ~= host do
+            if node:IsA("GuiObject") and not node.Visible then return false end
+            if node:IsA("ScrollingFrame") then
+                local top = node.AbsolutePosition.Y
+                if center < top or center > top + node.AbsoluteSize.Y then return false end
+            end
+            node = node.Parent
+        end
+        return true
+    end
+
+    library:connection(run.RenderStepped, function()
+        if open_dropdown then open_dropdown.update() end
+    end)
+
+    library:connection(uis.InputBegan, function(input)
+        local current = open_dropdown
+        if not (current and is_press(input)) then return end
+
+        if not inside(current.items.list, input.Position) and not inside(current.items.dropdown, input.Position) then
+            current.set_visible(false)
+        end
+    end)
+
+    function library:dropdown(options)
+        local cfg = {
+            name = options.name or "Dropdown";
+            info = options.info;
+            flag = options.flag or library:next_flag();
+            options = options.items or {};
+            callback = options.callback or function() end;
+            multi = options.multi or false;
+            width = options.width or 130;
+
+            open = false;
+            option_instances = {};
+            multi_items = {};
+            items = {};
+        }
+
+        local parent_element = self
+        local items = cfg.items
+
+        items["dropdown_object"] = library:create("Frame", {
+            Parent = self.items["elements"];
+            Name = "\0";
+            BackgroundTransparency = 1;
+            Size = dim2(1, 0, 0, 0);
+            AutomaticSize = Enum.AutomaticSize.Y;
+            BorderSizePixel = 0;
+        })
+
+        items["name"] = library:create("TextLabel", {
+            Parent = items["dropdown_object"];
+            Name = "\0";
+            FontFace = fonts.small;
+            Text = cfg.name;
+            TextColor3 = rgb(245, 245, 245);
+            TextSize = 16;
+            TextXAlignment = Enum.TextXAlignment.Left;
+            BackgroundTransparency = 1;
+            Size = dim2(1, 0, 0, 0);
+            AutomaticSize = Enum.AutomaticSize.XY;
+        })
+        library:create("UIPadding", {Parent = items["name"]; PaddingLeft = dim(0, 5); PaddingRight = dim(0, 5)})
+
+        if cfg.info then
+            items["info"] = library:create("TextLabel", {
+                Parent = items["dropdown_object"];
+                Name = "\0";
+                FontFace = fonts.small;
+                Text = cfg.info;
+                TextColor3 = rgb(130, 130, 130);
+                TextSize = 16;
+                TextWrapped = true;
+                TextXAlignment = Enum.TextXAlignment.Left;
+                BackgroundTransparency = 1;
+                Position = dim2(0, 5, 0, is_mobile and 54 or 19);
+                Size = dim2(1, -10, 0, 0);
+                AutomaticSize = Enum.AutomaticSize.Y;
+            })
+        end
+
+        items["right_components"] = library:create("Frame", {
+            Parent = items["dropdown_object"];
+            Name = "\0";
+            -- On mobile the header sits under the label so narrow columns never overlap them
+            Position = is_mobile and dim2(0, 4, 0, 20) or dim2(1, 0, 0, 0);
+            Size = is_mobile and dim2(1, -8, 0, 30) or dim2(0, 0, 0, 16);
+            BackgroundTransparency = 1;
+            BorderSizePixel = 0;
+        })
+        library:create("UIListLayout", {
+            Parent = items["right_components"];
+            FillDirection = Enum.FillDirection.Horizontal;
+            HorizontalAlignment = Enum.HorizontalAlignment.Right;
+            Padding = dim(0, 7);
+            SortOrder = Enum.SortOrder.LayoutOrder;
+        })
+
+        items["dropdown"] = library:create("TextButton", {
+            Parent = items["right_components"];
+            Name = "\0";
+            Text = "";
+            AutoButtonColor = false;
+            Size = is_mobile and dim2(1, 0, 1, 0) or dim2(0, cfg.width, 1, 0);
+            BackgroundColor3 = rgb(33, 33, 35);
+            BorderSizePixel = 0;
+        })
+        library:create("UICorner", {Parent = items["dropdown"]; CornerRadius = dim(0, 4)})
+
+        items["sub_text"] = library:create("TextLabel", {
+            Parent = items["dropdown"];
+            Name = "\0";
+            FontFace = fonts.small;
+            Text = "";
+            TextColor3 = rgb(140, 140, 142);
+            TextSize = 14;
+            TextXAlignment = Enum.TextXAlignment.Left;
+            TextTruncate = Enum.TextTruncate.AtEnd;
+            BackgroundTransparency = 1;
+            Position = dim2(0, 6, 0, 0);
+            Size = dim2(1, -26, 1, 0);
+        })
+
+        items["indicator"] = library:create("ImageLabel", {
+            Parent = items["dropdown"];
+            Name = "\0";
+            Image = "rbxassetid://101025591575185";
+            ImageColor3 = rgb(86, 86, 87);
+            AnchorPoint = vec2(1, 0.5);
+            Position = dim2(1, -5, 0.5, 0);
+            Size = dim2(0, 12, 0, 12);
+            BackgroundTransparency = 1;
+        })
+
+        items["list"] = library:create("ScrollingFrame", {
+            Parent = library["items"];
+            Name = "\0";
+            Visible = false;
+            Active = true;
+            BackgroundColor3 = rgb(33, 33, 35);
+            BorderSizePixel = 0;
+            ScrollBarThickness = 3;
+            ScrollingDirection = Enum.ScrollingDirection.Y;
+            CanvasSize = dim2(0, 0, 0, 0);
+            ZIndex = 50;
+        })
+        library:create("UICorner", {Parent = items["list"]; CornerRadius = dim(0, 4)})
+        library:create("UIListLayout", {Parent = items["list"]; SortOrder = Enum.SortOrder.LayoutOrder})
+
+        local function is_selected(text)
+            return find(cfg.multi_items, text) ~= nil
+        end
+
+        local function paint()
+            for _, button in cfg.option_instances do
+                button.TextColor3 = is_selected(button.Text) and themes.preset.accent or rgb(120, 120, 124)
+            end
+            items["sub_text"].Text = concat(cfg.multi_items, ", ")
+        end
+
+        function cfg.update()
+            local header = items["dropdown"]
+            if not header_visible(header) then
+                cfg.set_visible(false)
+                return
+            end
+
+            local host = library["items"]
+            local screen = host.AbsoluteSize
+            local corner = header.AbsolutePosition - host.AbsolutePosition
+            local size = header.AbsoluteSize
+
+            local content = #cfg.option_instances * ROW_HEIGHT
+            local below = screen.Y - (corner.Y + size.Y) - 8
+            local above = corner.Y - 8
+            local open_up = below < min(content, LIST_MAX_HEIGHT) and above > below
+            local height = max(0, min(content, LIST_MAX_HEIGHT, open_up and above or below))
+            local width = max(size.X, 150)
+
+            local x = clamp(corner.X + size.X - width, 4, max(4, screen.X - width - 4))
+            local y = open_up and (corner.Y - height - 3) or (corner.Y + size.Y + 3)
+
+            items["list"].Position = dim_offset(x, y)
+            items["list"].Size = dim_offset(width, height)
+        end
+
+        function cfg.set_visible(bool)
+            cfg.open = bool
+
+            if bool then
+                if open_dropdown and open_dropdown ~= cfg then
+                    open_dropdown.set_visible(false)
+                end
+                -- A dropdown inside a settings popup must not close that popup
+                if not (parent_element.sanity and library.current_open == parent_element) then
+                    library:close_element(cfg)
+                end
+                open_dropdown = cfg
+                items["list"].Visible = true
+                cfg.update()
+            else
+                items["list"].Visible = false
+                if open_dropdown == cfg then open_dropdown = nil end
+                if library.current_open == cfg then library.current_open = nil end
+            end
+        end
+
+        function cfg.set(value)
+            local selected = {}
+            for _, button in cfg.option_instances do
+                local match
+                if type(value) == "table" then
+                    match = find(value, button.Text) ~= nil
+                else
+                    match = button.Text == value
+                end
+
+                if match and (cfg.multi or #selected == 0) then
+                    insert(selected, button.Text)
+                end
+            end
+
+            cfg.multi_items = selected
+            paint()
+
+            if cfg.multi then
+                flags[cfg.flag] = table.clone(selected)
+            else
+                flags[cfg.flag] = selected[1]
+            end
+            cfg.callback(flags[cfg.flag])
+        end
+
+        function cfg.render_option(text)
+            local button = library:create("TextButton", {
+                Parent = items["list"];
+                Name = "\0";
+                FontFace = fonts.small;
+                Text = text;
+                TextColor3 = rgb(120, 120, 124);
+                TextSize = is_mobile and 17 or 14;
+                TextXAlignment = Enum.TextXAlignment.Left;
+                TextTruncate = Enum.TextTruncate.AtEnd;
+                BackgroundTransparency = 1;
+                AutoButtonColor = false;
+                Size = dim2(1, 0, 0, ROW_HEIGHT);
+                BorderSizePixel = 0;
+                ZIndex = 51;
+            })
+            library:create("UIPadding", {Parent = button; PaddingLeft = dim(0, 8); PaddingRight = dim(0, 8)})
+            library:apply_theme(button, "accent", "TextColor3")
+            return button
+        end
+
+        function cfg.refresh_options(list)
+            for _, button in cfg.option_instances do
+                button:Destroy()
+            end
+            cfg.option_instances = {}
+
+            local still_selected = {}
+            for index, option in list do
+                local button = cfg.render_option(option)
+                button.LayoutOrder = index
+                insert(cfg.option_instances, button)
+
+                if is_selected(button.Text) then
+                    insert(still_selected, button.Text)
+                end
+
+                on_tap(button, function()
+                    if not cfg.open then return end
+
+                    if cfg.multi then
+                        local picked = table.clone(cfg.multi_items)
+                        local at = find(picked, button.Text)
+                        if at then
+                            remove(picked, at)
+                        else
+                            insert(picked, button.Text)
+                        end
+                        cfg.set(picked)
+                    else
+                        cfg.set_visible(false)
+                        cfg.set(button.Text)
+                    end
+                end)
+            end
+
+            cfg.multi_items = still_selected
+            items["list"].CanvasSize = dim2(0, 0, 0, #cfg.option_instances * ROW_HEIGHT)
+            paint()
+        end
+
+        on_tap(items["dropdown"], function()
+            cfg.set_visible(not cfg.open)
+        end)
+
+        if options.seperator ~= false and options.Seperator ~= false then
+            library:create("Frame", {
+                Parent = self.items["elements"];
+                Name = "\0";
+                Size = dim2(1, 1, 0, 1);
+                BorderSizePixel = 0;
+                BackgroundColor3 = rgb(36, 36, 37);
+            })
+        end
+
+        cfg.default = options.default or (cfg.multi and {}) or nil
+        config_flags[cfg.flag] = cfg.set
+        cfg.refresh_options(cfg.options)
+        cfg.set(cfg.default)
+
+        return setmetatable(cfg, library)
+    end
+
+    -- Drag the corner grip to resize, tap it to switch between full screen and the previous size
+    function library:resizify(frame)
+        local grip_size = is_mobile and 46 or 16
+        local smallest = frame.Size
+        local restore_size, restore_position
+
+        local grip = library:create("TextButton", {
+            Parent = frame;
+            Name = "\0";
+            Text = "↘";
+            Font = Enum.Font.GothamBold;
+            TextSize = is_mobile and 28 or 12;
+            TextColor3 = rgb(14, 14, 16);
+            BackgroundColor3 = themes.preset.accent;
+            AutoButtonColor = false;
+            AnchorPoint = vec2(1, 1);
+            Position = is_mobile and dim2(1, 14, 1, 14) or dim2(1, 4, 1, 4);
+            Size = dim_offset(grip_size, grip_size);
+            BorderSizePixel = 0;
+            ZIndex = 40;
+        })
+        library:create("UICorner", {Parent = grip; CornerRadius = dim(0, is_mobile and 12 or 4)})
+        library:apply_theme(grip, "accent", "BackgroundColor3")
+        resize_grips[frame] = grip
+
+        local function apply(width, height, x, y)
+            local screen = library["items"].AbsoluteSize
+            local max_width = max(0, screen.X - MARGIN * 2)
+            local max_height = max(0, screen.Y - TOP_SPACE - MARGIN)
+
+            width = clamp(width, min(smallest.X.Offset, max_width), max_width)
+            height = clamp(height, min(smallest.Y.Offset, max_height), max_height)
+            x = clamp(x, 0, max(0, screen.X - width))
+            y = clamp(y, TOP_SPACE, max(TOP_SPACE, screen.Y - height))
+
+            frame.Size = dim_offset(width, height)
+            frame.Position = dim_offset(x, y)
+        end
+
+        grip.InputBegan:Connect(function(press)
+            if not is_press(press) then return end
+
+            local size, position = frame.Size, frame.Position
+
+            track(press, function(delta)
+                restore_size = nil
+                apply(size.X.Offset + delta.X, size.Y.Offset + delta.Y, position.X.Offset, position.Y.Offset)
+            end, function(moved, cancelled)
+                if moved or cancelled then return end
+                library:close_element()
+
+                if restore_size then
+                    apply(restore_size.X.Offset, restore_size.Y.Offset, restore_position.X.Offset, restore_position.Y.Offset)
+                    restore_size = nil
+                else
+                    restore_size, restore_position = frame.Size, frame.Position
+                    local screen = library["items"].AbsoluteSize
+                    apply(screen.X, screen.Y, MARGIN, TOP_SPACE)
+                end
+            end)
+        end)
+    end
+
+    function library:draggify(frame)
+        local HANDLE_HEIGHT = TOP_SPACE
+        local KEEP_VISIBLE = 90
+        local active = false
+
+        local function start_drag(press)
+            if active or not is_press(press) then return end
+            active = true
+
+            local position = frame.Position
+            local corner = frame.AbsolutePosition - library["items"].AbsolutePosition
+            local dropped
+
+            track(press, function(delta)
+                library:close_element()
+
+                local screen = library["items"].AbsoluteSize
+                local size = frame.AbsoluteSize
+
+                -- The window may hang off the sides or bottom, but a strip always stays reachable
+                local x = clamp(corner.X + delta.X, KEEP_VISIBLE - size.X, max(0, screen.X - KEEP_VISIBLE))
+                local y = clamp(corner.Y + delta.Y, HANDLE_HEIGHT, max(HANDLE_HEIGHT, screen.Y - KEEP_VISIBLE))
+
+                dropped = dim2(
+                    position.X.Scale, position.X.Offset + (x - corner.X),
+                    position.Y.Scale, position.Y.Offset + (y - corner.Y)
+                )
+                frame.Position = dropped
+            end, function()
+                active = false
+                if not dropped then return end
+
+                -- Diagnostic: reports any other code that moves the window after a drag
+                task.delay(0.5, function()
+                    if not active and frame.Parent and frame.Position ~= dropped then
+                        warn("[uda] window moved after drag:", tostring(dropped), "->", tostring(frame.Position))
+                    end
+                end)
+            end)
+        end
+
+        if is_mobile then
+            local start = frame.Position
+            if start.Y.Scale == 0 and start.Y.Offset < HANDLE_HEIGHT then
+                frame.Position = dim2(start.X.Scale, start.X.Offset, 0, HANDLE_HEIGHT)
+            end
+
+            local handle = library:create("TextButton", {
+                Parent = frame;
+                Name = "\0";
+                Text = "≡  move";
+                Font = Enum.Font.GothamBold;
+                TextSize = 17;
+                TextColor3 = rgb(235, 235, 240);
+                BackgroundColor3 = rgb(23, 23, 29);
+                AutoButtonColor = false;
+                AnchorPoint = vec2(0.5, 1);
+                Position = dim2(0.5, 0, 0, -2);
+                Size = dim_offset(150, HANDLE_HEIGHT - 2);
+                BorderSizePixel = 0;
+                ZIndex = 40;
+            })
+            library:create("UICorner", {Parent = handle; CornerRadius = dim(0, 10)})
+            handle.InputBegan:Connect(start_drag)
+        end
+
+        frame.InputBegan:Connect(function(press)
+            local grip = resize_grips[frame]
+            if grip and inside(grip, press.Position) then return end
+            if open_dropdown and inside(open_dropdown.items.list, press.Position) then return end
+
+            -- On touch, a swipe inside a scrolling section scrolls it instead of moving the window
+            if press.UserInputType == touch then
+                for _, child in frame:GetDescendants() do
+                    if child:IsA("ScrollingFrame") and inside(child, press.Position) then return end
+                end
+            end
+
+            start_drag(press)
+        end)
+    end
+end
 
 return library
