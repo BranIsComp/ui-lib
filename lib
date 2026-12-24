@@ -1,5 +1,5 @@
 --[[
-    uda UI library  |  made for MM2  |  version uda-mobile-5
+    uda UI library  |  made for MM2  |  version uda-mobile-4
     - no move button: drag the window from any non-scrolling area
     - corner grip resizes (drag) / full-screen toggle (tap)
     - icon-less compact sidebar on phones, scrollable + clipped (nothing sticks out of the window)
@@ -71,7 +71,7 @@
 
     genv.library = {
         directory = "uda",
-        version = "uda-mobile-5",
+        version = "uda-mobile-4",
         folders = { "/fonts", "/configs" },
         flags = {},
         config_flags = {},
