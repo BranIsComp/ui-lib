@@ -1,5 +1,5 @@
 --[[
-    uda UI library  |  made for MM2  |  version uda-mobile-4
+    uda UI library  |  made for MM2  |  version uda-mobile-5
     - no move button: drag the window from any non-scrolling area
     - corner grip resizes (drag) / full-screen toggle (tap)
     - icon-less compact sidebar on phones, scrollable + clipped (nothing sticks out of the window)
@@ -52,7 +52,7 @@
     local header_h = is_mobile and 46 or 56
     local footer_h = is_mobile and 20 or 25
     local title_h = is_mobile and 44 or 70
-    local tab_btn_h = is_mobile and 32 or 35
+    local tab_btn_h = 36
     local sec_title_h = is_mobile and 30 or 35
 
     local max = math.max
@@ -71,7 +71,7 @@
 
     genv.library = {
         directory = "uda",
-        version = "uda-mobile-4",
+        version = "uda-mobile-5",
         folders = { "/fonts", "/configs" },
         flags = {},
         config_flags = {},
@@ -614,7 +614,7 @@
                 items[ "game" ] = library:create( "TextLabel" , {
                     FontFace = fonts.font;
                     Parent = items[ "info" ];
-                    TextColor3 = rgb(72, 72, 73);
+                    TextColor3 = rgb(140, 140, 150);
                     Text = cfg.game_name;
                     Size = dim2(1, 0, 0, 0);
                     AnchorPoint = vec2(0, 0.5);
@@ -629,7 +629,7 @@
                     Parent = items[ "info" ];
                     RichText = true;
                     TextColor3 = themes.preset.accent;
-                    Text = '<font color="rgb(72, 72, 73)">made by </font>uda';
+                    Text = '<font color="rgb(140, 140, 150)">made by </font>uda';
                     Size = dim2(1, 0, 0, 0);
                     Position = dim2(0, -10, 0.5, -1);
                     AnchorPoint = vec2(0, 0.5);
@@ -826,14 +826,14 @@
                         Text = "";
                         Parent = window.items[ "button_holder" ];
                         AutoButtonColor = false;
-                        BackgroundTransparency = 1;
+                        BackgroundTransparency = 0.55;
                         Size = dim2(1, 0, 0, tab_btn_h);
                         TextSize = 16;
-                        BackgroundColor3 = rgb(29, 29, 29)
+                        BackgroundColor3 = rgb(38, 38, 45)
                     })
 
                     items[ "icon" ] = library:create( "ImageLabel" , {
-                        ImageColor3 = rgb(72, 72, 73);
+                        ImageColor3 = rgb(140, 140, 150);
                         Parent = items[ "button" ];
                         AnchorPoint = vec2(0, 0.5);
                         Image = cfg.icon;
@@ -845,7 +845,7 @@
 
                     items[ "name" ] = library:create( "TextLabel" , {
                         FontFace = fonts.font;
-                        TextColor3 = rgb(72, 72, 73);
+                        TextColor3 = rgb(180, 180, 188);
                         Text = cfg.name;
                         Parent = items[ "button" ];
                         Size = dim2(is_mobile and 1 or 0, 0, 1, 0);
@@ -860,10 +860,21 @@
                     library:create( "UIPadding" , {
                         Parent = items[ "name" ];
                         PaddingRight = dim(0, 5);
-                        PaddingLeft = dim(0, 5)
+                        PaddingLeft = dim(0, is_mobile and 10 or 5)
                     })
 
                     library:create( "UICorner" , { Parent = items[ "button" ]; CornerRadius = dim(0, 7) })
+
+                    items[ "marker" ] = library:create( "Frame" , {
+                        Parent = items[ "button" ];
+                        AnchorPoint = vec2(0, 0.5);
+                        Position = dim2(0, 2, 0.5, 0);
+                        Size = dim2(0, 3, 1, -14);
+                        BackgroundColor3 = themes.preset.accent;
+                        BackgroundTransparency = 1;
+                    }); library:apply_theme(items[ "marker" ], "accent", "BackgroundColor3")
+
+                    library:create( "UICorner" , { Parent = items[ "marker" ]; CornerRadius = dim(1, 0) })
                 --
 
                 -- Multi sections (sub tabs along the top)
@@ -909,7 +920,7 @@
 
                             multi_items[ "name" ] = library:create( "TextLabel" , {
                                 FontFace = fonts.font;
-                                TextColor3 = rgb(62, 62, 63);
+                                TextColor3 = rgb(130, 130, 140);
                                 Text = section;
                                 Parent = multi_items[ "button" ];
                                 Size = dim2(0, 0, 1, 0);
@@ -986,7 +997,7 @@
                             end
 
                             if page then
-                                library:tween(page.text, {TextColor3 = rgb(62, 62, 63)})
+                                library:tween(page.text, {TextColor3 = rgb(130, 130, 140)})
                                 library:tween(page.accent, {BackgroundTransparency = 1})
                                 library:tween(page.button, {BackgroundTransparency = 1})
 
@@ -1015,6 +1026,10 @@
                     end
 
                     cfg.pages[1].open_page()
+
+                    if #cfg.pages == 1 then
+                        cfg.pages[1].button.Visible = false
+                    end
                 --
             end
 
@@ -1029,9 +1044,10 @@
                         selected_tab[ 4 ].Size = dim2(1, closed_w, 1, closed_h)
                     end
 
-                    library:tween(selected_tab[ 1 ], {BackgroundTransparency = 1})
-                    library:tween(selected_tab[ 2 ], {ImageColor3 = rgb(72, 72, 73)})
-                    library:tween(selected_tab[ 3 ], {TextColor3 = rgb(72, 72, 73)})
+                    library:tween(selected_tab[ 1 ], {BackgroundTransparency = 0.55})
+                    library:tween(selected_tab[ 2 ], {ImageColor3 = rgb(140, 140, 150)})
+                    library:tween(selected_tab[ 3 ], {TextColor3 = rgb(180, 180, 188)})
+                    library:tween(selected_tab[ 6 ], {BackgroundTransparency = 1})
 
                     selected_tab[ 4 ].Visible = false
                     selected_tab[ 4 ].Parent = nil
@@ -1040,6 +1056,7 @@
                 end
 
                 library:tween(items[ "button" ], {BackgroundTransparency = 0})
+                library:tween(items[ "marker" ], {BackgroundTransparency = 0})
                 library:tween(items[ "icon" ], {ImageColor3 = themes.preset.accent})
                 library:tween(items[ "name" ], {TextColor3 = rgb(255, 255, 255)})
                 library:tween(items[ "tab_holder" ], {Size = dim2(1, open_w, 1, open_h)}, Enum.EasingStyle.Quad, 0.4)
@@ -1055,6 +1072,7 @@
                     items[ "name" ];
                     items[ "tab_holder" ];
                     items[ "multi_section_button_holder" ];
+                    items[ "marker" ];
                 }
 
                 library:close_element()
@@ -1078,22 +1096,30 @@
             local cfg = {items = {}, name = properties.Name or properties.name or "General"}
 
             local items = cfg.items; do
-                items[ "name" ] = library:create( "TextLabel" , {
-                    FontFace = fonts.font;
-                    TextColor3 = rgb(72, 72, 73);
-                    Text = cfg.name;
+                items[ "header" ] = library:create( "Frame" , {
                     Parent = self.items[ "button_holder" ];
-                    Size = dim2(1, 0, 0, 0);
+                    Size = dim2(1, 0, 0, 28);
                     BackgroundTransparency = 1;
-                    TextXAlignment = Enum.TextXAlignment.Left;
-                    AutomaticSize = Enum.AutomaticSize.XY;
-                    TextSize = is_mobile and 15 or 16;
                 })
 
-                library:create( "UIPadding" , {
-                    Parent = items[ "name" ];
-                    PaddingRight = dim(0, 5);
-                    PaddingLeft = dim(0, 5)
+                library:create( "Frame" , {
+                    Parent = items[ "header" ];
+                    Position = dim2(0, 0, 0, 5);
+                    Size = dim2(1, 0, 0, 1);
+                    BackgroundColor3 = rgb(40, 40, 46);
+                })
+
+                items[ "name" ] = library:create( "TextLabel" , {
+                    FontFace = fonts.font;
+                    TextColor3 = rgb(105, 105, 116);
+                    Text = string.upper(cfg.name);
+                    Parent = items[ "header" ];
+                    Position = dim2(0, 2, 0, 11);
+                    Size = dim2(1, -2, 0, 14);
+                    BackgroundTransparency = 1;
+                    TextXAlignment = Enum.TextXAlignment.Left;
+                    TextTruncate = Enum.TextTruncate.AtEnd;
+                    TextSize = 12;
                 })
             end
 
@@ -1323,7 +1349,7 @@
 
         function library:toggle(options)
             local cfg = {
-                enabled = options.enabled or nil,
+                enabled = options.default or false,
                 name = options.name or "Toggle",
                 info = options.info or nil,
                 flag = options.flag or library:next_flag(),
@@ -1334,7 +1360,7 @@
                 callback = options.callback or function() end,
 
                 items = {};
-                seperator = options.seperator or options.Seperator or false;
+                seperator = options.seperator ~= false and options.Seperator ~= false;
             }
 
             flags[cfg.flag] = cfg.default
@@ -1483,6 +1509,8 @@
             end
 
             function cfg.set(bool)
+                cfg.enabled = bool
+
                 if cfg.type == "checkbox" then
                     library:tween(items[ "tick" ], {Rotation = bool and 0 or 45, ImageTransparency = bool and 0 or 1})
                     library:tween(items[ "toggle_button" ], {BackgroundColor3 = bool and themes.preset.accent or rgb(67, 67, 68)})
@@ -1538,7 +1566,7 @@
                 intervals = options.interval or options.decimal or 1,
                 default = options.default or 10,
                 value = options.default or 10,
-                seperator = options.seperator or options.Seperator or true;
+                seperator = options.seperator ~= false and options.Seperator ~= false;
 
                 dragging = false,
                 items = {}
@@ -1639,7 +1667,7 @@
 
                 items[ "value" ] = library:create( "TextLabel" , {
                     FontFace = fonts.small;
-                    TextColor3 = rgb(72, 72, 73);
+                    TextColor3 = rgb(140, 140, 150);
                     Text = "50%";
                     Parent = items[ "slider_object" ];
                     Size = dim2(1, 0, 0, 0);
@@ -1678,7 +1706,7 @@
             library:connection(uis.InputEnded, function(input)
                 if input.UserInputType == Enum.UserInputType.MouseButton1 or input.UserInputType == Enum.UserInputType.Touch then
                     cfg.dragging = false
-                    library:tween(items[ "value" ], {TextColor3 = rgb(72, 72, 73)}, Enum.EasingStyle.Quad, 0.2)
+                    library:tween(items[ "value" ], {TextColor3 = rgb(140, 140, 150)}, Enum.EasingStyle.Quad, 0.2)
                 end
             end)
 
@@ -2004,7 +2032,7 @@
                     PlaceholderColor3 = rgb(255, 255, 255);
                     ClearTextOnFocus = false;
                     TextSize = 14;
-                    TextColor3 = rgb(72, 72, 72);
+                    TextColor3 = rgb(140, 140, 150);
                     Position = dim2(1, -8, 1, -11);
                     Size = dim2(1, -16, 0, 18);
                     BackgroundColor3 = rgb(33, 33, 35)
@@ -2107,7 +2135,7 @@
                     cfg.set(rgb(r, g, b), 1 - alpha)
                 end
 
-                library:tween(items[ "input" ], {TextColor3 = rgb(72, 72, 72)})
+                library:tween(items[ "input" ], {TextColor3 = rgb(140, 140, 150)})
             end)
 
             items[ "input" ].Focused:Connect(function()
@@ -2181,7 +2209,7 @@
                     PlaceholderColor3 = rgb(110, 110, 112);
                     ClearTextOnFocus = false;
                     TextSize = 14;
-                    TextColor3 = rgb(72, 72, 72);
+                    TextColor3 = rgb(140, 140, 150);
                     Position = dim2(1, 0, 0, 0);
                     Size = dim2(1, -4, 0, 30);
                     BackgroundColor3 = rgb(33, 33, 35)
@@ -2208,7 +2236,7 @@
             end)
 
             items[ "input" ].FocusLost:Connect(function()
-                library:tween(items[ "input" ], {TextColor3 = rgb(72, 72, 72)})
+                library:tween(items[ "input" ], {TextColor3 = rgb(140, 140, 150)})
             end)
 
             if cfg.default then
@@ -2297,7 +2325,7 @@
 
                 items[ "key" ] = library:create( "TextLabel" , {
                     FontFace = fonts.font;
-                    TextColor3 = rgb(86, 86, 87);
+                    TextColor3 = rgb(150, 150, 160);
                     Text = "NONE";
                     Parent = items[ "keybind_holder" ];
                     Size = dim2(1, -12, 0, 0);
@@ -2334,7 +2362,7 @@
                 for _, option in {"Hold", "Toggle", "Always"} do
                     local name = library:create( "TextButton" , {
                         FontFace = fonts.font;
-                        TextColor3 = rgb(72, 72, 73);
+                        TextColor3 = rgb(140, 140, 150);
                         Text = option;
                         Parent = items[ "inline" ];
                         Size = dim2(0, 0, 0, 0);
@@ -2359,7 +2387,7 @@
 
             function cfg.modify_mode_color(path)
                 for _, v in cfg.hold_instances do
-                    v.TextColor3 = rgb(72, 72, 72)
+                    v.TextColor3 = rgb(140, 140, 150)
                 end
 
                 cfg.hold_instances[path].TextColor3 = themes.preset.accent
